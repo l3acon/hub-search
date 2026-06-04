@@ -1,0 +1,12 @@
+[Unit]
+Description=Re-index Red Hat Automation Hub collections
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/hub-search index
+# Adjust if installed to a virtualenv:
+# ExecStart=/opt/hub-search/venv/bin/hub-search index
+StandardOutput=journal
+StandardError=journal

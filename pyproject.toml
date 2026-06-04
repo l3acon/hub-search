@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hub-search"
+version = "0.1.0"
+description = "Index and search Red Hat Automation Hub collections locally"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.31",
+]
+
+[project.scripts]
+hub-search = "hub_search.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["hub_search*"]
