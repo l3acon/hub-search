@@ -4,6 +4,12 @@ Local full-text search index for Red Hat Automation Hub collections.
 
 Connects to the Galaxy API endpoints configured in `/etc/ansible/ansible.cfg`, indexes all collection metadata (names, descriptions, tags, module/plugin names), and provides fast local text search.
 
+## Demo
+
+<p align="center">
+  <img src="demo.svg" alt="hub-search demo" />
+</p>
+
 ## Installation
 
 ```bash
