@@ -4,14 +4,15 @@ import configparser
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Optional, Union
 
 
 @dataclass
 class GalaxyServer:
     name: str
     url: str
-    token: str | None = None
-    auth_url: str | None = None
+    token: Optional[str] = None
+    auth_url: Optional[str] = None
 
 
 @dataclass
@@ -25,8 +26,8 @@ class Config:
 
 
 def load_config(
-    ansible_cfg: str | Path = "/etc/ansible/ansible.cfg",
-    db_path: str | Path | None = None,
+    ansible_cfg: Union[str, Path] = "/etc/ansible/ansible.cfg",
+    db_path: Optional[Union[str, Path]] = None,
 ) -> Config:
     parser = configparser.ConfigParser()
     parser.read(str(ansible_cfg))

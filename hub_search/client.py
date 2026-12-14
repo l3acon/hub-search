@@ -3,7 +3,7 @@
 import logging
 from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Optional
 from urllib.parse import urljoin, urlparse
 
 import requests
@@ -36,7 +36,7 @@ class CollectionInfo:
 
 
 class HubClient:
-    def __init__(self, server: GalaxyServer, session: requests.Session | None = None):
+    def __init__(self, server: GalaxyServer, session: Optional[requests.Session] = None):
         self.server = server
         self.session = session or requests.Session()
         self._repo_name = self._extract_repo_name()

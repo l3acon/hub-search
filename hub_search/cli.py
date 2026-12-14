@@ -5,22 +5,36 @@ import json
 import logging
 import sys
 
+from . import __version__
 from .config import load_config
-from .db import SearchDB
-from .indexer import run_index
+
+logger = logging.getLogger("hub_search.cli")
+
+
+def _load_config(args):
+    logger.debug("Ansible config: %s", args.ansible_cfg)
+    config = load_config(ansible_cfg=args.ansible_cfg, db_path=args.db)
+    logger.debug("Index database: %s", config.db_path.absolute())
+    return config
+
+
+def _open_db(args):
+    from .db import SearchDB
+
+    return SearchDB(_load_config(args).db_path)
 
 
 def cmd_index(args):
-    config = load_config(ansible_cfg=args.ansible_cfg, db_path=args.db)
+    from .indexer import run_index
+
+    config = _load_config(args)
     servers = args.servers.split(",") if args.servers else None
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    logger.debug("Index mode: %s", "incremental" if args.incremental else "full refresh")
     run_index(config, servers=servers, full_refresh=not args.incremental)
 
 
 def cmd_search(args):
-    config = load_config(ansible_cfg=args.ansible_cfg, db_path=args.db)
-    db = SearchDB(config.db_path)
-
+    db = _open_db(args)
     query = " ".join(args.query)
     results = db.search(query, limit=args.limit)
 
@@ -53,8 +67,7 @@ def cmd_search(args):
 
 
 def cmd_stats(args):
-    config = load_config(ansible_cfg=args.ansible_cfg, db_path=args.db)
-    db = SearchDB(config.db_path)
+    db = _open_db(args)
 
     stats = db.stats()
     last_time = db.get_meta("last_index_time")
@@ -76,8 +89,7 @@ def cmd_stats(args):
 
 
 def cmd_list(args):
-    config = load_config(ansible_cfg=args.ansible_cfg, db_path=args.db)
-    db = SearchDB(config.db_path)
+    db = _open_db(args)
     results = db.list_all(server_name=args.server)
 
     if args.json:
@@ -91,9 +103,23 @@ def cmd_list(args):
 
 
 def main():
+    diagnostics = argparse.ArgumentParser(add_help=False)
+    diagnostics.add_argument(
+        "-d", "--debug",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="Write diagnostic information to stderr",
+    )
     parser = argparse.ArgumentParser(
         prog="hub-search",
         description="Search Red Hat Automation Hub collections locally.",
+        parents=[diagnostics],
+    )
+    parser.add_argument(
+        "-V", "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+        help="Show the hub-search version and exit",
     )
     parser.add_argument(
         "--ansible-cfg",
@@ -109,7 +135,7 @@ def main():
     sub = parser.add_subparsers(dest="command")
 
     # index
-    p_index = sub.add_parser("index", help="Build or refresh the search index")
+    p_index = sub.add_parser("index", parents=[diagnostics], help="Build or refresh the search index")
     p_index.add_argument(
         "--servers",
         help="Comma-separated server names to index (default: all Red Hat servers)",
@@ -122,7 +148,7 @@ def main():
     p_index.set_defaults(func=cmd_index)
 
     # search
-    p_search = sub.add_parser("search", help="Search indexed collections")
+    p_search = sub.add_parser("search", parents=[diagnostics], help="Search indexed collections")
     p_search.add_argument("query", nargs="+", help="Search terms")
     p_search.add_argument("-n", "--limit", type=int, default=20, help="Max results")
     p_search.add_argument("-v", "--verbose", action="store_true", help="Show tags and content names")
@@ -130,11 +156,11 @@ def main():
     p_search.set_defaults(func=cmd_search)
 
     # stats
-    p_stats = sub.add_parser("stats", help="Show index statistics")
+    p_stats = sub.add_parser("stats", parents=[diagnostics], help="Show index statistics")
     p_stats.set_defaults(func=cmd_stats)
 
     # list
-    p_list = sub.add_parser("list", help="List all indexed collections")
+    p_list = sub.add_parser("list", parents=[diagnostics], help="List all indexed collections")
     p_list.add_argument("--server", help="Filter by server name")
     p_list.add_argument("--json", action="store_true", help="Output as JSON")
     p_list.set_defaults(func=cmd_list)
@@ -143,6 +169,20 @@ def main():
     if not args.command:
         parser.print_help()
         sys.exit(1)
+
+    logging.basicConfig(
+        level=logging.INFO if args.command == "index" else logging.WARNING,
+        format="%(levelname)s: %(message)s",
+    )
+    if getattr(args, "debug", False):
+        import sqlite3
+
+        logging.getLogger(__package__).setLevel(logging.DEBUG)
+        logger.debug("hub-search %s", __version__)
+        logger.debug("Launcher: %s", sys.argv[0])
+        logger.debug("Loaded CLI: %s", __file__)
+        logger.debug("Python %s (%s)", sys.version.split()[0], sys.executable)
+        logger.debug("SQLite %s", sqlite3.sqlite_version)
 
     args.func(args)
 

@@ -2,6 +2,7 @@
 
 import time
 from dataclasses import dataclass
+from typing import Optional
 
 import requests
 
@@ -20,7 +21,7 @@ class TokenCache:
 _cache: dict[str, TokenCache] = {}
 
 
-def get_access_token(refresh_token: str, auth_url: str | None = None) -> str:
+def get_access_token(refresh_token: str, auth_url: Optional[str] = None) -> str:
     """Exchange an offline/refresh token for a short-lived access token.
 
     Caches results and refreshes 60s before expiry.

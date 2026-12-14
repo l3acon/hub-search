@@ -4,15 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hub-search"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Index and search Red Hat Automation Hub collections locally"
-requires-python = ">=3.11"
+requires-python = ">=3.9"
 dependencies = [
     "requests>=2.31",
 ]
 
 [project.scripts]
 hub-search = "hub_search.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "hub_search.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["hub_search*"]

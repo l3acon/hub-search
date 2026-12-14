@@ -1,10 +1,17 @@
 """SQLite FTS5 index for collection search."""
 
 import json
+import logging
+import re
 import sqlite3
 from pathlib import Path
+from typing import Optional
 
 from .client import CollectionInfo
+
+logger = logging.getLogger(__name__)
+
+_FTS_QUERY_TOKEN = re.compile(r'"(?:[^"]|"")*"|[a-zA-Z0-9_.\x1a\u0080-\U0010ffff]+')
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS collections (
@@ -57,7 +64,7 @@ class SearchDB:
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
 
-    def clear(self, server_name: str | None = None):
+    def clear(self, server_name: Optional[str] = None):
         """Remove all indexed data, optionally filtered by server."""
         if server_name:
             self.conn.execute("DELETE FROM collections WHERE server_name = ?", (server_name,))
@@ -97,6 +104,13 @@ class SearchDB:
 
     def search(self, query: str, limit: int = 20) -> list[dict]:
         """Full-text search across collection names, descriptions, tags, and content names."""
+        logger.debug("Search query: %r", query)
+        # FTS5 requires quotes around bare terms containing a period.
+        fts_query = _FTS_QUERY_TOKEN.sub(
+            lambda token: f'"{token[0]}"' if "." in token[0] and not token[0].startswith('"') else token[0],
+            query,
+        )
+        logger.debug("FTS5 query: %r (limit %d)", fts_query, limit)
         rows = self.conn.execute(
             """SELECT c.fqcn, c.version, c.description, c.tags, c.contents,
                       c.repository, c.server_name, c.download_count
@@ -105,11 +119,12 @@ class SearchDB:
                WHERE collections_fts MATCH ?
                ORDER BY rank
                LIMIT ?""",
-            (query, limit),
+            (fts_query, limit),
         ).fetchall()
+        logger.debug("Search results: %d", len(rows))
         return [dict(r) for r in rows]
 
-    def list_all(self, server_name: str | None = None) -> list[dict]:
+    def list_all(self, server_name: Optional[str] = None) -> list[dict]:
         """List all indexed collections."""
         if server_name:
             rows = self.conn.execute(
@@ -135,7 +150,7 @@ class SearchDB:
         )
         self.conn.commit()
 
-    def get_meta(self, key: str) -> str | None:
+    def get_meta(self, key: str) -> Optional[str]:
         row = self.conn.execute(
             "SELECT value FROM index_meta WHERE key = ?", (key,)
         ).fetchone()

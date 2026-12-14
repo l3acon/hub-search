@@ -3,6 +3,7 @@
 import logging
 import time
 from datetime import datetime, timezone
+from typing import Optional
 
 from .client import HubClient
 from .config import Config, GalaxyServer
@@ -42,7 +43,7 @@ def index_server(db: SearchDB, server: GalaxyServer, *, full_refresh: bool = Tru
     return indexed, errors
 
 
-def run_index(config: Config, servers: list[str] | None = None, full_refresh: bool = True):
+def run_index(config: Config, servers: Optional[list[str]] = None, full_refresh: bool = True):
     """Run a full indexing pass across configured servers.
 
     Args:
