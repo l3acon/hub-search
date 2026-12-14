@@ -7,7 +7,7 @@ Connects to the Galaxy API endpoints configured in `/etc/ansible/ansible.cfg`, i
 ## Demo
 
 <p align="center">
-  <img src="demo.svg" alt="hub-search demo" />
+  <img src="demo.svg" alt="hub-search shortcuts in action. Search for palo and cisco.ios, list validated AWS collections, check indexing options, and view the index overview." />
 </p>
 
 ## Installation
