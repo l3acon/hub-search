@@ -66,7 +66,7 @@ def cmd_search(args):
     db.close()
 
 
-def cmd_stats(args):
+def cmd_overview(args):
     db = _open_db(args)
 
     stats = db.stats()
@@ -135,7 +135,9 @@ def main():
     sub = parser.add_subparsers(dest="command")
 
     # index
-    p_index = sub.add_parser("index", parents=[diagnostics], help="Build or refresh the search index")
+    p_index = sub.add_parser(
+        "index", aliases=["i"], parents=[diagnostics], help="Build or refresh the search index"
+    )
     p_index.add_argument(
         "--servers",
         help="Comma-separated server names to index (default: all Red Hat servers)",
@@ -148,19 +150,25 @@ def main():
     p_index.set_defaults(func=cmd_index)
 
     # search
-    p_search = sub.add_parser("search", parents=[diagnostics], help="Search indexed collections")
+    p_search = sub.add_parser(
+        "search", aliases=["s"], parents=[diagnostics], help="Search indexed collections"
+    )
     p_search.add_argument("query", nargs="+", help="Search terms")
     p_search.add_argument("-n", "--limit", type=int, default=20, help="Max results")
     p_search.add_argument("-v", "--verbose", action="store_true", help="Show tags and content names")
     p_search.add_argument("--json", action="store_true", help="Output as JSON")
     p_search.set_defaults(func=cmd_search)
 
-    # stats
-    p_stats = sub.add_parser("stats", parents=[diagnostics], help="Show index statistics")
-    p_stats.set_defaults(func=cmd_stats)
+    # overview
+    p_overview = sub.add_parser(
+        "overview", aliases=["o", "stats"], parents=[diagnostics], help="Show index statistics"
+    )
+    p_overview.set_defaults(func=cmd_overview)
 
     # list
-    p_list = sub.add_parser("list", parents=[diagnostics], help="List all indexed collections")
+    p_list = sub.add_parser(
+        "list", aliases=["l"], parents=[diagnostics], help="List all indexed collections"
+    )
     p_list.add_argument("--server", help="Filter by server name")
     p_list.add_argument("--json", action="store_true", help="Output as JSON")
     p_list.set_defaults(func=cmd_list)
@@ -171,7 +179,7 @@ def main():
         sys.exit(1)
 
     logging.basicConfig(
-        level=logging.INFO if args.command == "index" else logging.WARNING,
+        level=logging.INFO if args.func is cmd_index else logging.WARNING,
         format="%(levelname)s: %(message)s",
     )
     if getattr(args, "debug", False):

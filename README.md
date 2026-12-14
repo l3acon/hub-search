@@ -37,6 +37,15 @@ Keep one `hub-search` launcher on `PATH`. If you are switching from pip to uv, u
 
 ## Usage
 
+Each shortcut accepts the same options as the full command.
+
+| Command | Shortcut |
+| --- | --- |
+| `hub-search search palo` | `hub-search s palo` |
+| `hub-search index` | `hub-search i` |
+| `hub-search overview` | `hub-search o` |
+| `hub-search list` | `hub-search l` |
+
 ### Version and diagnostics
 
 ```bash
@@ -70,10 +79,12 @@ hub-search search windows --json     # JSON output
 
 Searches across: FQCN, namespace, name, description, tags, and all module/plugin names within each collection.
 
-### Stats
+### Index overview
+
+Show collection counts by server and repository, plus the time and duration of the last indexing run. The original `stats` command remains available as an alias.
 
 ```bash
-hub-search stats
+hub-search overview
 ```
 
 ### List all indexed collections
